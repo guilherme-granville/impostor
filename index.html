@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Impostor - Jogo de Dedução Social</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <i class="fas fa-satellite-dish"></i>
+            <p>Conectando ao servidor...</p>
+        </div>
+    </div>
+
+    <!-- Tela Inicial -->
+    <div id="startScreen" class="screen active">
+        <div class="container">
+            <h1 class="title" data-text="O IMPOSTOR"><span class="visually-hidden">O IMPOSTOR</span></h1>
+            <p class="subtitle">Descubra quem está mentindo!</p>
+
+            <div id="resumeSessionBanner" class="info-box" style="display:none;">
+                <i class="fas fa-undo"></i>
+                <div>
+                    <strong>Sessão encontrada:</strong> Sala <span id="resumeRoomCode"></span>. Deseja continuar?
+                    <div class="button-group" style="margin-top: 10px;">
+                        <button class="btn btn-primary" onclick="resumeSession()">
+                            <i class="fas fa-play"></i>
+                            Retomar Jogo
+                        </button>
+                        <button class="btn btn-secondary" onclick="discardSession()">
+                            <i class="fas a-times"></i>
+                            Sair
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="showCreateRoom()">
+                    <i class="fas fa-plus"></i>
+                    Criar Sala
+                </button>
+                <button class="btn btn-secondary" onclick="showJoinRoom()">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Entrar em Sala
+                </button>
+            </div>
+
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i>
+                <div>
+                    <strong>Como jogar:</strong> Um ou mais jogadores recebem um tema diferente dos demais. 
+                    Descubra quem são os impostores através das respostas!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela de Criação de Sala -->
+    <div id="createRoomScreen" class="screen">
+        <div class="container">
+            <h2>Criar Nova Sala</h2>
+            
+            <form id="createRoomForm">
+                <div class="form-group" style="display: none;">
+                    <label for="roomCode">Código da Sala</label>
+                    <input type="text" id="roomCode" readonly>
+                    <span class="form-help">Gerado automaticamente</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="maxPlayers">Máximo de Jogadores</label>
+                    <select id="maxPlayers" name="maxPlayers" required>
+                        <option value="3">3 jogadores</option>
+                        <option value="4">4 jogadores</option>
+                        <option value="5">5 jogadores</option>
+                        <option value="6">6 jogadores</option>
+                        <option value="7">7 jogadores</option>
+                        <option value="8">8 jogadores</option>
+                        <option value="9">9 jogadores</option>
+                        <option value="10">10 jogadores</option>
+                        <option value="11">11 jogadores</option>
+                        <option value="12">12 jogadores</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="impostorMode">Modo de Impostores</label>
+                    <select id="impostorMode" name="impostorMode" required>
+                        <option value="auto">Automático</option>
+                        <option value="manual">Manual</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="manualImpostorsGroup" style="display: none;">
+                    <label for="impostorCount">Número de Impostores</label>
+                    <select id="impostorCount" name="impostorCount">
+                        <option value="1">1 impostor</option>
+                        <option value="2">2 impostores</option>
+                        <option value="3">3 impostores</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="showNames">Mostrar Nomes nas Respostas</label>
+                    <select id="showNames" name="showNames" required>
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="revealRole">Revelar Papel ao Eliminar</label>
+                    <select id="revealRole" name="revealRole" required>
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                        <option value="random">Aleatório</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="eliminatedSeeThemes">Jogadores Eliminados Veem os Temas</label>
+                    <select id="eliminatedSeeThemes" name="eliminatedSeeThemes" required>
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="answerTime">Tempo para Resposta (segundos)</label>
+                    <select id="answerTime" name="answerTime" required>
+                        <option value="0">Sem limite (host controla)</option>
+                        <option value="15">15</option>
+                        <option value="30">30</option>
+                        <option value="60" selected>60</option>
+                        <option value="90">90</option>
+                        <option value="120">120</option>
+                        <option value="180">180</option>
+                    </select>
+                    <span class="form-help">0 = Host controla quando avançar</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="voteTime">Tempo para Votação (segundos)</label>
+                    <select id="voteTime" name="voteTime" required>
+                        <option value="0">Sem limite (host controla)</option>
+                        <option value="30">30</option>
+                        <option value="60">60</option>
+                        <option value="90">90</option>
+                        <option value="120" selected>120</option>
+                        <option value="180">180</option>
+                        <option value="240">240</option>
+                    </select>
+                    <span class="form-help">0 = Host controla quando avançar</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="discussionTime">Tempo de Discussão (segundos)</label>
+                    <select id="discussionTime" name="discussionTime" required>
+                        <option value="0">0 (sem discussão)</option>
+                        <option value="30">30</option>
+                        <option value="60">60</option>
+                        <option value="90">90</option>
+                        <option value="120" selected>120</option>
+                        <option value="180">180</option>
+                        <option value="240">240</option>
+                    </select>
+                    <span class="form-help">0 = Host controla quando avançar</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="tiebreaker">Critério de Desempate</label>
+                    <select id="tiebreaker" name="tiebreaker" required>
+                        <option value="random">Aleatório</option>
+                        <option value="host">Host decide</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-rocket"></i>
+                        Criar Sala
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="showStartScreen()">
+                        <i class="fas fa-arrow-left"></i>
+                        Voltar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tela de Entrada em Sala -->
+    <div id="joinRoomScreen" class="screen">
+        <div class="container">
+            <h2>Entrar em Sala</h2>
+            
+            <form id="joinRoomForm">
+                <div class="form-group">
+                    <label for="joinRoomCode">Código da Sala</label>
+                    <input type="text" id="joinRoomCode" name="joinRoomCode" placeholder="Digite o código da sala" required maxlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label for="playerName">Seu Nome</label>
+                    <input type="text" id="playerName" name="playerName" placeholder="Digite seu nome" required maxlength="20">
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Entrar
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="showStartScreen()">
+                        <i class="fas fa-arrow-left"></i>
+                        Voltar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tela de Configuração de Temas (Host) -->
+    <div id="themeSetupScreen" class="screen">
+        <div class="container">
+            <h2>Configurar Temas</h2>
+            <p class="subtitle">Defina os temas para esta partida</p>
+
+            <form id="themeSetupForm">
+                <div class="form-group">
+                    <label for="innocentTheme">Tema dos Inocentes</label>
+                    <input type="text" id="innocentTheme" name="innocentTheme" placeholder="Ex: Comida de boteco" required>
+                    <span class="form-help">Tema que os jogadores inocentes receberão</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="impostorTheme">Tema dos Impostores</label>
+                    <input type="text" id="impostorTheme" name="impostorTheme" placeholder="Ex: Comida" required>
+                    <span class="form-help">Tema que os impostores receberão (deve ser diferente)</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="impostorSelectionMode">Definição dos Impostores</label>
+                    <select id="impostorSelectionMode" name="impostorSelectionMode">
+                        <option value="random" selected>Aleatório</option>
+                        <option value="choose">Host escolhe</option>
+                    </select>
+                    <span class="form-help">Se escolher manualmente, selecione os impostores abaixo</span>
+                </div>
+
+                <div class="form-group" id="chooseImpostorsContainer" style="display: none;">
+                    <label>Selecionar Impostores</label>
+                    <div id="impostorsSelectList" class="players-list"></div>
+                    <span class="form-help" id="impostorsSelectHelp">Selecione a quantidade permitida para esta partida</span>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-play"></i>
+                        Iniciar Jogo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tela da Sala de Espera -->
+    <div id="waitingRoomScreen" class="screen">
+        <div class="container">
+            <div class="room-header">
+                <h2>Sala: <span id="waitingRoomCode"></span></h2>
+                <div class="room-info">
+                    <span id="waitingPlayerCount"></span> / <span id="waitingMaxPlayers"></span> jogadores
+                </div>
+            </div>
+
+            <div class="players-list" id="waitingPlayersList">
+                <!-- Jogadores serão inseridos aqui -->
+            </div>
+
+            <div class="host-controls" id="hostControls" style="display: none;">
+                <button class="btn btn-primary" onclick="startGame()">
+                    <i class="fas fa-play"></i>
+                    Iniciar Jogo
+                </button>
+                <button class="btn btn-secondary" onclick="revealImpostors()">
+                    <i class="fas fa-eye"></i>
+                    Ver Impostores
+                </button>
+            </div>
+
+            <div class="info-box">
+                <i class="fas fa-clock"></i>
+                <div>Aguardando todos os jogadores entrarem...</div>
+            </div>
+            
+            <div class="info-box" id="manualControlInfo" style="display: none;">
+                <i class="fas fa-hand-paper"></i>
+                <div>
+                    <strong>Controle Manual:</strong> O host controla quando avançar cada fase. 
+                    Use os botões "Próxima Fase" para gerenciar o progresso do jogo.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela do Jogo -->
+    <div id="gameScreen" class="screen">
+        <div class="container">
+            <div class="room-header">
+                <h2>Sala: <span id="gameRoomCode"></span></h2>
+                <div class="room-info">
+                    Rodada <span id="currentRound"></span> - <span id="gamePhase"></span>
+                </div>
+            </div>
+
+            <!-- Fase de Recebimento de Tema -->
+            <div id="themePhase" class="game-phase">
+                <h3>Seu Tema</h3>
+                <div class="theme-display" id="playerTheme">
+                    <!-- Tema será exibido aqui -->
+                </div>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="themeTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="themeTimerText">Tempo restante: 10s</span>
+                </div>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostThemeControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fase de Resposta -->
+            <div id="answerPhase" class="game-phase" style="display: none;">
+                <h3>Digite sua Resposta</h3>
+                <div class="form-group">
+                    <label for="playerAnswer">Resposta:</label>
+                    <input type="text" id="playerAnswer" placeholder="Digite uma resposta baseada no seu tema" maxlength="100">
+                </div>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="answerTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="answerTimerText">Tempo restante: 60s</span>
+                </div>
+                <button class="btn btn-primary" onclick="submitAnswer()">
+                    <i class="fas fa-paper-plane"></i>
+                    Enviar Resposta
+                </button>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostAnswerControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fase de Exibição de Respostas -->
+            <div id="responsesPhase" class="game-phase" style="display: none;">
+                <h3>Respostas dos Jogadores</h3>
+                <div class="responses-display" id="responsesDisplay">
+                    <!-- Respostas serão exibidas aqui -->
+                </div>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="responsesTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="responsesTimerText">Tempo para analisar: 30s</span>
+                </div>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostResponsesControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fase de Discussão -->
+            <div id="discussionPhase" class="game-phase" style="display: none;">
+                <h3>Discussão</h3>
+                <p class="subtitle">Discutam sobre quem vocês acham que é o impostor!</p>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="discussionTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="discussionTimerText">Tempo de discussão: 60s</span>
+                </div>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostDiscussionControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fase de Votação -->
+            <div id="votingPhase" class="game-phase" style="display: none;">
+                <h3>Votação</h3>
+                <p class="subtitle">Escolha quem você acha que é o impostor:</p>
+                <div class="voting-options" id="votingOptions">
+                    <!-- Opções de voto serão inseridas aqui -->
+                </div>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="votingTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="votingTimerText">Tempo para votar: 60s</span>
+                </div>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostVotingControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resultado da Eliminação -->
+            <div id="eliminationPhase" class="game-phase" style="display: none;">
+                <h3>Resultado da Eliminação</h3>
+                <div class="elimination-result" id="eliminationResult">
+                    <!-- Resultado será exibido aqui -->
+                </div>
+                <div class="timer-bar">
+                    <div class="timer-fill" id="eliminationTimer"></div>
+                </div>
+                <div class="game-info">
+                    <span id="eliminationTimerText">Próxima rodada em: 10s</span>
+                </div>
+                <!-- Controles do Host -->
+                <div class="host-phase-controls" id="hostEliminationControls" style="display: none;">
+                    <button class="btn btn-primary" onclick="nextPhase()">
+                        <i class="fas fa-arrow-right"></i>
+                        Próxima Fase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Jogadores Atual -->
+            <div class="players-list" id="gamePlayersList">
+                <!-- Jogadores serão exibidos aqui -->
+            </div>
+
+            <!-- Controles do Host no Jogo -->
+            <div class="host-game-controls" id="hostGameControls" style="display: none;">
+                <button class="btn btn-secondary" onclick="revealImpostors()">
+                    <i class="fas fa-eye"></i>
+                    Ver Impostores
+                </button>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+
+    <!-- Tela de Fim de Jogo -->
+    <div id="gameEndScreen" class="screen">
+        <div class="container">
+            <div class="winner-display" id="winnerDisplay">
+                <!-- Resultado final será exibido aqui -->
+            </div>
+
+            <div class="final-players-list" id="finalPlayersList">
+                <!-- Lista final de jogadores -->
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="restartGame()">
+                    <i class="fas fa-redo"></i>
+                    Jogar Novamente
+                </button>
+                <button class="btn btn-secondary" onclick="showStartScreen()">
+                    <i class="fas fa-home"></i>
+                    Voltar ao Início
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="main.js"></script>
+</body>
+</html> 
